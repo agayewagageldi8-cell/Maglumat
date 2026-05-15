@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, viewport-fit=cover">
+    <title>CS:GO Turnuvası | Takımlar & Turnuva</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', sans-serif;
+            background: linear-gradient(145deg, #0a0f1e 0%, #0c1222 100%);
+            color: #f0f3fa;
+            min-height: 100vh;
+        }
+
+        /* ===== ANA MENÜ (SOL & SAĞ BUTONLAR) ===== */
+        .main-menu {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px;
+            background: rgba(10, 15, 30, 0.95);
+            backdrop-filter: blur(10px);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            border-bottom: 1px solid #2d3a5e;
+        }
+
+        .menu-button {
+            flex: 1;
+            padding: 16px 0;
+            font-size: 1.3rem;
+            font-weight: bold;
+            border: none;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .menu-button:active {
+            transform: scale(0.96);
+        }
+
+        .menu-button.active {
+            box-shadow: 0 0 0 3px rgba(255,255,255,0.5), 0 4px 15px rgba(0,0,0,0.4);
+        }
+
+        .btn-teams {
+            background: linear-gradient(135deg, #1e3a5f, #0f2a4a);
+            color: white;
+        }
+
+        .btn-teams.active {
+            background: linear-gradient(135deg, #3b82f6, #1e3a5f);
+        }
+
+        .btn-tournament {
+            background: linear-gradient(135deg, #5a3a2a, #3d2a1a);
+            color: white;
+        }
+
+        .btn-tournament.active {
+            background: linear-gradient(135deg, #f97316, #c2410c);
+        }
+
+        /* ===== İÇERİK ALANI ===== */
+        .content {
+            padding: 20px 16px;
+            max-width: 600px;
+            margin: 0 auto;
+            padding-bottom: 40px;
+        }
+
+        .panel {
+            display: none;
+            animation: fadeIn 0.25s ease;
+        }
+
+        .panel.active-panel {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* ===== TAKIMLAR PANELİ ===== */
+        .teams-container {
+            background: rgba(18, 25, 45, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 20px;
+            border: 1px solid rgba(59,130,246,0.3);
+        }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            border-left: 5px solid #3b82f6;
+            padding-left: 16px;
+        }
+
+        .teams-scroll {
+            max-height: 550px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            padding-right: 5px;
+        }
+
+        .team-card {
+            background: #111827;
+            border-radius: 24px;
+            padding: 14px;
+            border: 1px solid #2d3a5e;
+        }
+
+        .team-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .team-name-input {
+            background: #1f2a48;
+            border: none;
+            padding: 12px 16px;
+            border-radius: 40px;
+            color: white;
+            font-size: 0.95rem;
+            font-weight: bold;
+            flex: 2;
+            min-width: 130px;
+            outline: none;
+        }
+
+        .team-name-input:focus {
+            background: #2a3a60;
+            box-shadow: 0 0 0 2px #3b82f6;
+        }
+
+        /* SİLVER BUTON (oyuncu ekleme) */
+        .silver-btn {
+            background: linear-gradient(135deg, #b0b0b0, #808080);
+            border: none;
+            color: #1a1a2e;
+            padding: 10px 18px;
+            border-radius: 40px;
+            font-size: 0.8rem;
+            font-weight: bold;
+            cursor: pointer;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+            transition: 0.05s linear;
+        }
+
+        .silver-btn:active {
+            transform: scale(0.95);
+            background: linear-gradient(135deg, #909090, #606060);
+        }
+
+        .players-box {
+            background: #0a0f1a;
+            border-radius: 20px;
+            padding: 10px;
+            margin-top: 8px;
+        }
+
+        .player-tag {
+            background: #1e2a44;
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 30px;
+            font-size: 0.7rem;
+            margin: 4px 6px 4px 0;
+        }
+
+        /* ===== TURNUVA PANELİ (FOTOĞRAFDAKİ GRAFİK) ===== */
+        .tournament-container {
+            background: rgba(18, 25, 45, 0.85);
+            backdrop-filter: blur(4px);
+            border-radius: 32px;
+            padding: 20px;
+            border: 1px solid rgba(249,115,22,0.3);
+        }
+
+        .bracket {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .match-card {
+            background: #0f172f;
+            border-radius: 28px;
+            padding: 16px;
+            border-left: 6px solid #f97316;
+            transition: 0.1s;
+        }
+
+        .match-teams {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .team-slot {
+            flex: 2;
+            background: #1a253c;
+            padding: 14px 8px;
+            text-align: center;
+            border-radius: 28px;
+            font-weight: bold;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.05s;
+            word-break: break-word;
+        }
+
+        .team-slot:active {
+            background: #2f4170;
+            transform: scale(0.98);
+        }
+
+        .team-slot.winner {
+            background: linear-gradient(135deg, #1e6b3b, #0f4a2a);
+            box-shadow: 0 0 0 2px #4ade80;
+        }
+
+        .vs-badge {
+            background: #f97316;
+            padding: 6px 14px;
+            border-radius: 50px;
+            font-weight: 800;
+            font-size: 0.8rem;
+        }
+
+        .match-info {
+            margin-top: 12px;
+            text-align: center;
+            font-size: 0.7rem;
+            color: #94a3b8;
+        }
+
+        /* BAY özel kart */
+        .bye-card {
+            background: #1a2a2a;
+            border-left-color: #ffaa44;
+        }
+
+        .bye-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 12px;
+        }
+
+        .bye-btn {
+            flex: 1;
+            background: #ff9800;
+            padding: 10px;
+            border-radius: 40px;
+            border: none;
+            font-weight: bold;
+            font-size: 0.75rem;
+            cursor: pointer;
+        }
+
+        .bye-btn:active {
+            transform: scale(0.97);
+        }
+
+        .bye-btn.custom {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .action-buttons {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+            flex-wrap: wrap;
+        }
+
+        .tourney-action-btn {
+            flex: 1;
+            background: #3b4f8c;
+            padding: 14px;
+            border: none;
+            border-radius: 60px;
+            color: white;
+            font-weight: bold;
+            font-size: 1rem;
+            cursor: pointer;
+        }
+
+        .tourney-action-btn.reset {
+            background: #5a3a3a;
+        }
+
+        .tourney-action-btn:active {
+            transform: scale(0.97);
+        }
+
+        footer {
+            text-align: center;
+            font-size: 0.7rem;
+            margin-top: 20px;
+            opacity: 0.6;
+        }
+
+        @media (max-width: 500px) {
+            .team-slot {
+                font-size: 0.7rem;
+                padding: 10px 5px;
+            }
+            .vs-badge {
+                font-size: 0.65rem;
+                padding: 4px 10px;
+            }
+            .menu-button {
+                font-size: 1.1rem;
+                padding: 14px 0;
+            }
+            .silver-btn {
+                padding: 8px 14px;
+                font-size: 0.7rem;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<!-- ANA MENÜ (SOL: TAKIMLAR | SAĞ: TURNUVA) -->
+<div class="main-menu">
+    <button id="teamsMenuBtn" class="menu-button btn-teams active">👥 TAKIMLAR</button>
+    <button id="tournamentMenuBtn" class="menu-button btn-tournament">🏆 TURNUVA</button>
+</div>
+
+<div class="content">
+    <!-- TAKIMLAR PANELİ (SOL) -->
+    <div id="teamsPanel" class="panel active-panel">
+        <div class="teams-container">
+            <div class="section-title">
+                🎮 11 TAKIM & OYUNCULAR
+            </div>
+            <div class="teams-scroll" id="teamsListContainer"></div>
+            <button id="addNewTeamBtn" style="background:#2563eb; border:none; padding:14px; border-radius:60px; color:white; font-weight:bold; margin-top:18px; width:100%;">➕ Yeni Takım Ekle (Max 11)</button>
+        </div>
+    </div>
+
+    <!-- TURNUVA PANELİ (SAĞ) - FOTOĞRAF GRAFİĞİ -->
+    <div id="tournamentPanel" class="panel">
+        <div class="tournament-container">
+            <div class="section-title">
+                🏆 CS:GO TURNUVASI (ELEME)
+            </div>
+            <div id="bracketContainer" class="bracket"></div>
+            <div class="action-buttons">
+                <button id="nextRoundBtn" class="tourney-action-btn">➡️ SONRAKİ TURA GEÇ</button>
+                <button id="resetTournamentBtn" class="tourney-action-btn reset">🔄 SIFIRLA</button>
+            </div>
+        </div>
+    </div>
+</div>
+<footer>📌 Kazanan takıma tıkla | BAY takımını değiştirebilirsin | Silver buton ile oyuncu ekle</footer>
+
+<script>
+    // ========== 1) TAKIMLAR (11 Takım) ==========
+    let teams = [];
+    let nextTeamId = 1;
+    const MAX_TEAMS = 11;
+
+    function initDefaultTeams() {
+        teams = [];
+        for (let i = 1; i <= 11; i++) {
+            teams.push({
+                id: i,
+                name: `Takım ${i}`,
+                players: [`Oyuncu${i}A`, `Oyuncu${i}B`, `Oyuncu${i}C`, `Oyuncu${i}D`, `Oyuncu${i}E`]
+            });
+        }
+        nextTeamId = 12;
+    }
+    initDefaultTeams();
+
+    // Takım listesini göster (silver buton ile oyuncu ekleme)
+    function renderTeams() {
+        const container = document.getElementById('teamsListContainer');
+        if (!container) return;
+        container.innerHTML = '';
+        teams.forEach(team => {
+            const teamDiv = document.createElement('div');
+            teamDiv.className = 'team-card';
+            teamDiv.innerHTML = `
+                <div class="team-header">
+                    <input type="text" class="team-name-input" data-id="${team.id}" value="${escapeHtml(team.name)}" placeholder="Takım adı">
+                    <button class="silver-btn" data-id="${team.id}">➕ Oyuncu Ekle</button>
+                </div>
+                <div class="players-box" id="players-${team.id}">
+                    ${team.players.map(p => `<span class="player-tag">${escapeHtml(p)}</span>`).join('')}
+                </div>
+            `;
+            container.appendChild(teamDiv);
+        });
+
+        // Takım ismi değiştirme
+        document.querySelectorAll('.team-name-input').forEach(input => {
+            input.addEventListener('change', (e) => {
+                const teamId = parseInt(input.dataset.id);
+                const newName = input.value.trim();
+                if (newName) {
+                    const t = teams.find(tm => tm.id === teamId);
+                    if (t) t.name = newName;
+                    saveAllData();
+                    renderTournament(); // turnuvada isimler güncellensin
+                }
+            });
+        });
+
+        // Silver buton ile oyuncu ekleme
+        document.querySelectorAll('.silver-btn').forEach(btn => {
+            btn.addEventListener('click', (e) => {
+                const teamId = parseInt(btn.dataset.id);
+                const newPlayer = prompt("Oyuncu adını girin:");
+                if (newPlayer && newPlayer.trim()) {
+                    const team = teams.find(t => t.id === teamId);
+                    if (team) {
+                        team.players.push(newPlayer.trim());
+                        renderTeams();
+                        saveAllData();
+                    }
+                }
+            });
+        });
+    }
+
+    function addNewTeam() {
+        if (teams.length >= MAX_TEAMS) {
+            alert("En fazla 11 takım ekleyebilirsiniz!");
+            return;
+        }
+        const newId = nextTeamId++;
+        teams.push({
+            id: newId,
+            name: `Takım ${newId}`,
+            players: [`YeniOyuncu1`, `YeniOyuncu2`, `YeniOyuncu3`, `YeniOyuncu4`, `YeniOyuncu5`]
+        });
+        renderTeams();
+        initTournamentFromTeams();
+        saveAllData();
+    }
+
+    // ========== 2) TURNUVA SİSTEMİ (fotoğraftaki gibi sıralı maçlar) ==========
+    let tournamentRounds = [];
+    let currentRound = 0;
+
+    function initTournamentFromTeams() {
+        let activeTeams = teams.map(t => ({ ...t }));
+        // random karıştır
+        for (let i = activeTeams.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [activeTeams[i], activeTeams[j]] = [activeTeams[j], activeTeams[i]];
+        }
+        let matches = [];
+        let byeTeam = null;
+        if (activeTeams.length % 2 === 1) {
+            byeTeam = activeTeams.pop();
+        }
+        for (let i = 0; i < activeTeams.length; i += 2) {
+            matches.push({
+                team1: activeTeams[i],
+                team2: activeTeams[i+1],
+                winnerId: null
+            });
+        }
+        tournamentRounds = [{
+            roundName: "1. TUR (11 Takım)",
+            matches: matches,
+            byeTeam: byeTeam,
+            byeWinnerId: byeTeam ? byeTeam.id : null
+        }];
+        currentRound = 0;
+        saveTournamentToLocal();
+        renderTournament();
+    }
+
+    function renderTournament() {
+        const container = document.getElementById('bracketContainer');
+        if (!container || tournamentRounds.length === 0) return;
+        container.innerHTML = '';
+        const round = tournamentRounds[currentRound];
+        if (!round) return;
+
+        // Maçları göster (fotoğraftaki gibi alt alta)
+        round.matches.forEach((match, idx) => {
+            const matchDiv = document.createElement('div');
+            matchDiv.className = 'match-card';
+            const team1Name = match.team1 ? match.team1.name : "?";
+            const team2Name = match.team2 ? match.team2.name : "?";
+            const isWinner1 = match.winnerId === match.team1?.id;
+            const isWinner2 = match.winnerId === match.team2?.id;
+            matchDiv.innerHTML = `
+                <div class="match-teams">
+                    <div class="team-slot ${isWinner1 ? 'winner' : ''}" data-matchidx="${idx}" data-team="1">🎮 ${escapeHtml(team1Name)}</div>
+                    <div class="vs-badge">VS</div>
+                    <div class="team-slot ${isWinner2 ? 'winner' : ''}" data-matchidx="${idx}" data-team="2">🎮 ${escapeHtml(team2Name)}</div>
+                </div>
+                <div class="match-info">${match.winnerId ? `✅ Kazanan: ${match.winnerId === match.team1?.id ? team1Name : team2Name}` : "👆 Kazanan seçmek için takıma tıkla"}</div>
+            `;
+            container.appendChild(matchDiv);
+        });
+
+        // BAY takımı varsa (fotoğraftaki gibi ayrı bir kart)
+        if (round.byeTeam) {
+            const byeDiv = document.createElement('div');
+            byeDiv.className = 'match-card bye-card';
+            byeDiv.innerHTML = `
+                <div class="match-teams">
+                    <div class="team-slot winner" style="background:#2b5e2f;">🏆 BAY (Otomatik Tur Atlar)</div>
+                    <div class="vs-badge">🎲</div>
+                    <div class="team-slot" id="byeTeamDisplay">🎮 ${escapeHtml(round.byeTeam.name)}</div>
+                </div>
+                <div class="bye-actions">
+                    <button class="bye-btn random-bye">🔄 Rastgele Değiştir</button>
+                    <button class="bye-btn custom bye-custom">✏️ Kendin Seç</button>
+                </div>
+            `;
+            container.appendChild(byeDiv);
+
+            byeDiv.querySelector('.random-bye')?.addEventListener('click', () => randomizeByeTeam());
+            byeDiv.querySelector('.bye-custom')?.addEventListener('click', () => customSelectByeTeam());
+        }
+
+        // Maçlara tıklama eventleri
+        document.querySelectorAll('.team-slot[data-team]').forEach(slot => {
+            slot.addEventListener('click', (e) => {
+                const matchIdx = parseInt(slot.dataset.matchidx);
+                const teamSide = slot.dataset.team;
+                const roundData = tournamentRounds[currentRound];
+                const match = roundData.matches[matchIdx];
+                if (!match) return;
+                let selectedTeam = teamSide === "1" ? match.team1 : match.team2;
+                if (!selectedTeam) return;
+                if (match.winnerId === selectedTeam.id) {
+                    match.winnerId = null;
+                } else {
+                    match.winnerId = selectedTeam.id;
+                }
+                saveTournamentToLocal();
+                renderTournament();
+            });
+        });
+    }
+
+    function randomizeByeTeam() {
+        let round = tournamentRounds[currentRound];
+        if (!round.byeTeam) return;
+        const otherTeams = teams.filter(t => {
+            let inMatches = round.matches.some(m => m.team1?.id === t.id || m.team2?.id === t.id);
+            return !inMatches;
+        });
+        if (otherTeams.length === 0) return;
+        const randomIndex = Math.floor(Math.random() * otherTeams.length);
+        round.byeTeam = { ...otherTeams[randomIndex] };
+        round.byeWinnerId = round.byeTeam.id;
+        saveTournamentToLocal();
+        renderTournament();
+    }
+
+    function customSelectByeTeam() {
+        let round = tournamentRounds[currentRound];
+        if (!round.byeTeam) return;
+        const available = teams.filter(t => {
+            let inMatches = round.matches.some(m => m.team1?.id === t.id || m.team2?.id === t.id);
+            return !inMatches;
+        });
+        let listMsg = "Mevcut takımlar:\n";
+        available.forEach((t, idx) => { listMsg += `${idx+1}. ${t.name}\n`; });
+        let secim = prompt(listMsg + "\nBAY takımı olarak seçmek istediğiniz takımın NUMARASINI yazın:", "1");
+        if (secim && !isNaN(secim)) {
+            let chosen = available[parseInt(secim)-1];
+            if (chosen) {
+                round.byeTeam = { ...chosen };
+                round.byeWinnerId = chosen.id;
+                saveTournamentToLocal();
+                renderTournament();
+            } else alert("Geçersiz seçim");
+        }
+    }
+
+    function goToNextRound() {
+        let round = tournamentRounds[currentRound];
+        if (!round) return;
+        let allMatchesHaveWinner = round.matches.every(m => m.winnerId !== null);
+        if (!allMatchesHaveWinner && round.matches.length > 0) {
+            alert("Lütfen tüm maçların kazananını seçin!");
+            return;
+        }
+        let winners = [];
+        round.matches.forEach(m => {
+            if (m.winnerId) {
+                let winnerTeam = (m.team1?.id === m.winnerId) ? m.team1 : m.team2;
+                if (winnerTeam) winners.push({ ...winnerTeam });
+            }
+        });
+        if (round.byeTeam && round.byeWinnerId) {
+            winners.push({ ...round.byeTeam });
+        }
+        if (winners.length < 2) {
+            alert(`🏆 TURNUVA ŞAMPİYONU: ${winners[0]?.name} 🎉`);
+            return;
+        }
+        let newMatches = [];
+        for (let i = 0; i < winners.length; i += 2) {
+            if (winners[i+1]) {
+                newMatches.push({
+                    team1: winners[i],
+                    team2: winners[i+1],
+                    winnerId: null
+                });
+            } else {
+                if (winners.length % 2 === 1 && i === winners.length-1) {
+                    tournamentRounds.push({
+                        roundName: `${tournamentRounds.length+1}. TUR`,
+                        matches: newMatches,
+                        byeTeam: winners[i],
+                        byeWinnerId: winners[i].id
+                    });
+                    currentRound++;
+                    saveTournamentToLocal();
+                    renderTournament();
+                    return;
+                }
+            }
+        }
+        tournamentRounds.push({
+            roundName: `${tournamentRounds.length+1}. TUR (${winners.length} Takım)`,
+            matches: newMatches,
+            byeTeam: null,
+            byeWinnerId: null
+        });
+        currentRound++;
+        saveTournamentToLocal();
+        renderTournament();
+    }
+
+    function resetTournament() {
+        initTournamentFromTeams();
+        renderTournament();
+        saveAllData();
+    }
+
+    function escapeHtml(str) { return String(str).replace(/[&<>]/g, function(m){if(m==='&') return '&amp;'; if(m==='<') return '&lt;'; if(m==='>') return '&gt;'; return m;});}
+
+    // Storage
+    function saveAllData() {
+        localStorage.setItem('csgoTeams11v2', JSON.stringify({ teams, nextTeamId }));
+        saveTournamentToLocal();
+    }
+    function saveTournamentToLocal() {
+        localStorage.setItem('csgoTournament11v2', JSON.stringify({ tournamentRounds, currentRound }));
+    }
+    function loadAllData() {
+        const savedTeams = localStorage.getItem('csgoTeams11v2');
+        if (savedTeams) {
+            try {
+                let data = JSON.parse(savedTeams);
+                teams = data.teams;
+                nextTeamId = data.nextTeamId;
+            } catch(e) { initDefaultTeams(); }
+        } else { initDefaultTeams(); }
+        const savedTourney = localStorage.getItem('csgoTournament11v2');
+        if (savedTourney) {
+            try {
+                let tData = JSON.parse(savedTourney);
+                tournamentRounds = tData.tournamentRounds;
+                currentRound = tData.currentRound;
+                if (!tournamentRounds || tournamentRounds.length === 0) initTournamentFromTeams();
+            } catch(e) { initTournamentFromTeams(); }
+        } else { initTournamentFromTeams(); }
+        renderTeams();
+        renderTournament();
+    }
+
+    // MENÜ GEÇİŞ (SOL TAKIMLAR - SAĞ TURNUVA)
+    const teamsMenuBtn = document.getElementById('teamsMenuBtn');
+    const tournamentMenuBtn = document.getElementById('tournamentMenuBtn');
+    const teamsPanel = document.getElementById('teamsPanel');
+    const tournamentPanel = document.getElementById('tournamentPanel');
+
+    function setActiveMenu(active) {
+        if (active === 'teams') {
+            teamsMenuBtn.classList.add('active');
+            tournamentMenuBtn.classList.remove('active');
+            teamsPanel.classList.add('active-panel');
+            tournamentPanel.classList.remove('active-panel');
+        } else {
+            tournamentMenuBtn.classList.add('active');
+            teamsMenuBtn.classList.remove('active');
+            tournamentPanel.classList.add('active-panel');
+            teamsPanel.classList.remove('active-panel');
+            renderTournament();
+        }
+    }
+
+    teamsMenuBtn.addEventListener('click', () => setActiveMenu('teams'));
+    tournamentMenuBtn.addEventListener('click', () => setActiveMenu('tournament'));
+    document.getElementById('addNewTeamBtn')?.addEventListener('click', addNewTeam);
+    document.getElementById('nextRoundBtn')?.addEventListener('click', goToNextRound);
+    document.getElementById('resetTournamentBtn')?.addEventListener('click', resetTournament);
+
+    loadAllData();
+    setActiveMenu('teams');
+</script>
+</body>
+</html>
